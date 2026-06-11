@@ -1,0 +1,2366 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blueprint: Comment To-Do</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      /* ── Blueprint tokens ── */
+      :root {
+        --bg: #161b2f;
+        --surface: #1e2440;
+        --surface2: #252b45;
+        --border: #2e3456;
+        --border-mid: #3d4468;
+        --text: #ffffff;
+        --text-muted: #cbccd1;
+        --text-dim: #979aa3;
+        --accent: #3696fc;
+        --accent-dim: rgba(54, 150, 252, 0.14);
+        --accent-hover: #2a7de8;
+        --green: #32d74b;
+        --green-dim: rgba(50, 215, 75, 0.12);
+        --yellow: #ffc21c;
+        --yellow-dim: rgba(255, 194, 28, 0.12);
+        --red: #ff5b4b;
+        --red-dim: rgba(255, 91, 75, 0.12);
+        --brand: #00aeef;
+        --radius: 8px;
+        --radius-sm: 5px;
+        --radius-full: 999px;
+        --font: "Barclays Effra", -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-mono: "SF Mono", "Fira Code", "Menlo", monospace;
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+        --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      /* Light theme */
+      [data-theme="light"] {
+        --bg: #f0f2f8;
+        --surface: #ffffff;
+        --surface2: #f6f7fa;
+        --border: #e2e4ee;
+        --border-mid: #c8cce0;
+        --text: #1a1f3a;
+        --text-muted: #515470;
+        --text-dim: #8b8fa8;
+        --accent: #006de3;
+        --accent-dim: rgba(0, 109, 227, 0.1);
+        --accent-hover: #005ccc;
+        --green: #09821f;
+        --green-dim: rgba(9, 130, 31, 0.1);
+        --yellow: #c98800;
+        --yellow-dim: rgba(201, 136, 0, 0.1);
+        --red: #e3000f;
+        --red-dim: rgba(227, 0, 15, 0.08);
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.08);
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme="dark"]) {
+          --bg: #f0f2f8;
+          --surface: #ffffff;
+          --surface2: #f6f7fa;
+          --border: #e2e4ee;
+          --border-mid: #c8cce0;
+          --text: #1a1f3a;
+          --text-muted: #515470;
+          --text-dim: #8b8fa8;
+          --accent: #006de3;
+          --accent-dim: rgba(0, 109, 227, 0.1);
+          --accent-hover: #005ccc;
+          --green: #09821f;
+          --green-dim: rgba(9, 130, 31, 0.1);
+          --yellow: #c98800;
+          --yellow-dim: rgba(201, 136, 0, 0.1);
+          --red: #e3000f;
+          --red-dim: rgba(227, 0, 15, 0.08);
+          --shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+          --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 12px;
+        line-height: 1.45;
+        overflow: hidden;
+      }
+
+      /* ── App shell ── */
+      #app {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* ── Header ── */
+      header {
+        padding: 13px 14px 0;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .header-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      .logo-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .logo-mark {
+        height: 22px;
+        width: auto;
+        flex-shrink: 0;
+      }
+      .header-sep {
+        width: 1px;
+        height: 22px;
+        background: var(--border-mid);
+      }
+      .header-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text);
+        letter-spacing: -0.02em;
+      }
+      .header-file-key {
+        font-size: 10px;
+        font-family: var(--font-mono);
+        color: var(--text-dim);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 140px;
+      }
+
+      /* ── Theme switcher ── */
+      .theme-sw {
+        display: flex;
+        align-items: center;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        padding: 2px;
+        gap: 1px;
+      }
+      .theme-btn {
+        width: 20px;
+        height: 20px;
+        border-radius: var(--radius-full);
+        border: none;
+        background: transparent;
+        color: var(--text-dim);
+        font-size: 10px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s;
+        padding: 0;
+      }
+      .theme-btn:hover {
+        color: var(--text);
+      }
+      .theme-btn.active {
+        background: var(--bg);
+        color: var(--accent);
+        box-shadow: var(--shadow-sm);
+      }
+
+      /* ── Tab bar ── */
+      .tabs {
+        display: flex;
+        gap: 0;
+        margin: 0 -14px;
+        padding: 0 14px;
+      }
+      .tab {
+        padding: 8px 14px 9px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-dim);
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+        transition:
+          color 0.15s,
+          border-color 0.15s;
+        white-space: nowrap;
+        font-family: var(--font);
+      }
+      .tab:hover {
+        color: var(--text-muted);
+      }
+      .tab.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+      }
+      .tab-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        background: var(--accent-dim);
+        color: var(--accent);
+        border-radius: var(--radius-full);
+        font-size: 9px;
+        font-weight: 700;
+        margin-left: 4px;
+      }
+
+      /* ── Tab panels ── */
+      .panel {
+        display: none;
+        flex: 1;
+        overflow: hidden;
+        flex-direction: column;
+      }
+      .panel.active {
+        display: flex;
+      }
+
+      /* ── Toolbar (filter + controls inside todo panel) ── */
+      .toolbar {
+        padding: 10px 14px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .toolbar-row {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .seg-label {
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        flex-shrink: 0;
+      }
+      .seg-group {
+        display: flex;
+        gap: 3px;
+      }
+      .seg-btn {
+        padding: 4px 9px;
+        border: 1px solid var(--border-mid);
+        border-radius: var(--radius-full);
+        background: transparent;
+        color: var(--text-dim);
+        font-size: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.14s;
+        font-family: var(--font);
+        white-space: nowrap;
+      }
+      .seg-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .seg-btn.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .toolbar-sep {
+        width: 1px;
+        height: 16px;
+        background: var(--border-mid);
+        flex-shrink: 0;
+      }
+
+      /* Search */
+      .search-wrap {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+      }
+      .search-input {
+        width: 100%;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 12px;
+        padding: 6px 10px 6px 28px;
+        outline: none;
+        transition: border-color 0.15s;
+      }
+      .search-input::placeholder {
+        color: var(--text-dim);
+      }
+      .search-input:focus {
+        border-color: var(--accent);
+      }
+      .search-icon {
+        position: absolute;
+        left: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-dim);
+        pointer-events: none;
+      }
+
+      /* ── Scroll content ── */
+      .scroll-area {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px 14px 14px;
+      }
+      .scroll-area::-webkit-scrollbar {
+        width: 4px;
+      }
+      .scroll-area::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .scroll-area::-webkit-scrollbar-thumb {
+        background: var(--border-mid);
+        border-radius: 2px;
+      }
+
+      /* ── Footer ── */
+      footer {
+        padding: 10px 14px;
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+        flex-shrink: 0;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .spacer {
+        flex: 1;
+      }
+
+      /* ── Buttons ── */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 7px 14px;
+        border-radius: var(--radius-full);
+        font-size: 11px;
+        font-weight: 700;
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: all 0.15s;
+        white-space: nowrap;
+        font-family: var(--font);
+      }
+      .btn:disabled {
+        opacity: 0.38;
+        cursor: not-allowed;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+      .btn-secondary {
+        background: transparent;
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+      .btn-secondary:hover:not(:disabled) {
+        background: var(--accent-dim);
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--text-muted);
+        border-color: transparent;
+      }
+      .btn-ghost:hover:not(:disabled) {
+        color: var(--text);
+      }
+      .btn-sm {
+        padding: 5px 10px;
+        font-size: 10px;
+      }
+      .btn-xs {
+        padding: 3px 8px;
+        font-size: 10px;
+      }
+      .btn-danger {
+        background: transparent;
+        color: var(--red);
+        border-color: var(--red);
+      }
+      .btn-danger:hover:not(:disabled) {
+        background: var(--red-dim);
+      }
+      .btn-full {
+        width: 100%;
+      }
+
+      /* ── Progress ── */
+      #progressBar {
+        display: none;
+        padding: 0 14px 8px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .progress-track {
+        height: 3px;
+        background: var(--bg);
+        border-radius: 99px;
+        overflow: hidden;
+        margin-top: 8px;
+      }
+      .progress-fill {
+        height: 100%;
+        background: var(--accent);
+        border-radius: 99px;
+        transition: width 0.3s;
+        width: 0%;
+      }
+      .progress-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 10px;
+        color: var(--text-dim);
+        margin-top: 5px;
+      }
+
+      /* ── Spinner ── */
+      .spin {
+        display: inline-block;
+        width: 11px;
+        height: 11px;
+        border: 2px solid var(--border-mid);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        flex-shrink: 0;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ── Summary chips ── */
+      .summary-row {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 3px 7px;
+        border-radius: var(--radius-full);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .chip-neutral {
+        background: var(--surface2);
+        color: var(--text-dim);
+        border: 1px solid var(--border);
+      }
+      .chip-blue {
+        background: var(--accent-dim);
+        color: var(--accent);
+      }
+      .chip-green {
+        background: var(--green-dim);
+        color: var(--green);
+      }
+      .chip-yellow {
+        background: var(--yellow-dim);
+        color: var(--yellow);
+      }
+
+      /* ── Comment cards ── */
+      .comment-list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .comment-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s,
+          transform 0.15s;
+      }
+      .comment-card:hover {
+        border-color: var(--border-mid);
+        transform: translateY(-1px);
+        box-shadow: var(--shadow);
+      }
+
+      .cc-body {
+        padding: 10px 12px 8px;
+      }
+
+      .cc-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 7px;
+      }
+      .avatar {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 9px;
+        font-weight: 700;
+        color: #fff;
+        flex-shrink: 0;
+        overflow: hidden;
+      }
+      .avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .meta-text {
+        flex: 1;
+        min-width: 0;
+      }
+      .author {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .time-page {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .time {
+        font-size: 10px;
+        color: var(--text-dim);
+      }
+      .page-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 1px 6px;
+        border-radius: var(--radius-full);
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        font-size: 10px;
+        color: var(--text-dim);
+        max-width: 110px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .cc-msg {
+        font-size: 12px;
+        color: var(--text-muted);
+        line-height: 1.55;
+        word-break: break-word;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .cc-msg.expanded {
+        -webkit-line-clamp: unset;
+        overflow: visible;
+      }
+
+      .cc-footer {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 12px 7px;
+        border-top: 1px solid var(--border);
+        margin-top: 7px;
+      }
+      .expand-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 10px;
+        color: var(--text-dim);
+        padding: 2px 0;
+        transition: color 0.12s;
+        font-family: var(--font);
+        font-weight: 600;
+      }
+      .expand-btn:hover {
+        color: var(--accent);
+      }
+      .cc-actions {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        margin-left: auto;
+      }
+      .action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 3px 8px;
+        border-radius: var(--radius-full);
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.12s;
+        font-family: var(--font);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .action-btn-nav {
+        background: transparent;
+        border: 1px solid var(--border-mid);
+        color: var(--text-dim);
+      }
+      .action-btn-nav:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .action-btn-link {
+        background: var(--accent-dim);
+        border: 1px solid rgba(54, 150, 252, 0.25);
+        color: var(--accent);
+      }
+      .action-btn-link:hover {
+        background: rgba(54, 150, 252, 0.22);
+      }
+      .reaction-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 2px 6px;
+        border-radius: var(--radius-full);
+        background: var(--surface2);
+        font-size: 10px;
+        color: var(--text-dim);
+      }
+
+      /* ── Empty / welcome states ── */
+      .state-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        text-align: center;
+      }
+      .state-icon {
+        color: var(--border-mid);
+        margin-bottom: 4px;
+      }
+      .state-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text);
+        letter-spacing: -0.02em;
+      }
+      .state-body {
+        font-size: 11px;
+        color: var(--text-dim);
+        line-height: 1.6;
+        max-width: 280px;
+      }
+      .state-hint {
+        margin-top: 4px;
+        padding: 8px 12px;
+        background: var(--accent-dim);
+        border: 1px solid rgba(54, 150, 252, 0.2);
+        border-radius: var(--radius-sm);
+        font-size: 11px;
+        color: var(--text-muted);
+        line-height: 1.55;
+        text-align: left;
+        width: 100%;
+      }
+      .state-hint strong {
+        color: var(--text);
+      }
+
+      /* Welcome hero */
+      .welcome-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+      .welcome-hero {
+        padding: 18px 16px 14px;
+        background: linear-gradient(
+          135deg,
+          rgba(54, 150, 252, 0.06) 0%,
+          transparent 60%
+        );
+        border-bottom: 1px solid var(--border);
+        position: relative;
+        overflow: hidden;
+      }
+      .welcome-glow {
+        position: absolute;
+        top: -30px;
+        left: -30px;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(54, 150, 252, 0.1) 0%,
+          transparent 70%
+        );
+        pointer-events: none;
+      }
+      .welcome-eye {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 5px;
+      }
+      .welcome-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text);
+        letter-spacing: -0.03em;
+        margin-bottom: 5px;
+        line-height: 1.2;
+      }
+      .welcome-body {
+        font-size: 11px;
+        color: var(--text-muted);
+        line-height: 1.6;
+      }
+
+      .welcome-steps {
+        display: flex;
+        flex-direction: column;
+        padding: 12px 16px 4px;
+      }
+      .welcome-step {
+        display: flex;
+        gap: 10px;
+      }
+      .step-track {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        align-self: stretch;
+        flex-shrink: 0;
+        width: 18px;
+      }
+      .step-num {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--accent);
+        color: #fff;
+        font-size: 9px;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+      .step-line {
+        width: 2px;
+        flex: 1;
+        background: var(--border-mid);
+        margin: 3px 0;
+      }
+      .step-content {
+        padding-top: 1px;
+        padding-bottom: 10px;
+        flex: 1;
+      }
+      .step-text {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .step-desc {
+        font-size: 10px;
+        color: var(--text-dim);
+        margin-top: 1px;
+        line-height: 1.5;
+      }
+
+      .welcome-cta {
+        padding: 10px 16px 14px;
+        border-top: 1px solid var(--border);
+      }
+
+      /* ── Settings panel ── */
+      .settings-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .settings-body::-webkit-scrollbar {
+        width: 4px;
+      }
+      .settings-body::-webkit-scrollbar-thumb {
+        background: var(--border-mid);
+        border-radius: 2px;
+      }
+
+      .settings-section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+      .settings-section-hdr {
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .settings-section-title {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text);
+        letter-spacing: -0.01em;
+      }
+      .settings-section-desc {
+        font-size: 10px;
+        color: var(--text-dim);
+        margin-top: 1px;
+        line-height: 1.4;
+      }
+      .settings-row {
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .settings-row + .settings-row {
+        border-top: 1px solid var(--border);
+      }
+
+      .settings-label {
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .settings-label-required {
+        color: var(--red);
+        font-size: 9px;
+      }
+      .settings-help {
+        font-size: 10px;
+        color: var(--text-dim);
+        line-height: 1.5;
+      }
+      .settings-help a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      .settings-help a:hover {
+        text-decoration: underline;
+      }
+
+      .input-wrap {
+        position: relative;
+      }
+      .settings-input {
+        width: 100%;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 12px;
+        padding: 7px 10px;
+        outline: none;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s;
+      }
+      .settings-input::placeholder {
+        color: var(--text-dim);
+      }
+      .settings-input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent-dim);
+      }
+      .settings-input.has-error {
+        border-color: var(--red);
+      }
+      .input-toggle {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: var(--text-dim);
+        padding: 2px;
+        display: flex;
+        align-items: center;
+      }
+      .input-toggle:hover {
+        color: var(--text);
+      }
+
+      .pat-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border-radius: var(--radius-full);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      .pat-ok {
+        background: var(--green-dim);
+        color: var(--green);
+      }
+      .pat-none {
+        background: var(--surface2);
+        color: var(--text-dim);
+        border: 1px solid var(--border);
+      }
+      .pat-err {
+        background: var(--red-dim);
+        color: var(--red);
+      }
+
+      .save-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .save-feedback {
+        font-size: 10px;
+        color: var(--green);
+        display: none;
+      }
+      .save-feedback.show {
+        display: inline;
+      }
+
+      /* ── Alert / info boxes ── */
+      .alert {
+        padding: 8px 10px;
+        border-radius: var(--radius-sm);
+        font-size: 10px;
+        line-height: 1.55;
+        display: flex;
+        align-items: flex-start;
+        gap: 7px;
+      }
+      .alert-info {
+        background: rgba(54, 150, 252, 0.1);
+        border: 1px solid rgba(54, 150, 252, 0.25);
+        color: var(--text-muted);
+      }
+      .alert-warn {
+        background: var(--yellow-dim);
+        border: 1px solid rgba(255, 194, 28, 0.3);
+        color: var(--text-muted);
+      }
+      .alert-err {
+        background: var(--red-dim);
+        border: 1px solid rgba(255, 91, 75, 0.35);
+        color: var(--text-muted);
+      }
+      .alert-icon {
+        flex-shrink: 0;
+        margin-top: 1px;
+      }
+      .alert-icon--info {
+        color: var(--accent);
+      }
+      .alert-icon--warn {
+        color: var(--yellow);
+      }
+      .alert-icon--err {
+        color: var(--red);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <!-- ── Header ── -->
+      <header>
+        <div class="header-top">
+          <div class="logo-row">
+            <!-- Blueprint icon mark -->
+            <svg
+              class="logo-mark"
+              viewBox="0 0 46 51"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path d="M0 0H29.8663V50.5312H0V0Z" fill="#1A2142" />
+              <path
+                d="M39.529 10.1877C39.529 15.8143 34.9407 20.3755 29.2808 20.3755C23.6209 20.3755 19.0326 15.8143 19.0326 10.1877C19.0326 4.56121 23.6209 0 29.2808 0C34.9407 0 39.529 4.56121 39.529 10.1877Z"
+                fill="#00AEEF"
+              />
+              <path
+                d="M45.2676 35.4534C45.2676 43.7807 38.4769 50.5312 30.1002 50.5312C21.7235 50.5312 14.9329 43.7807 14.9329 35.4534C14.9329 27.1261 21.7235 20.3755 30.1002 20.3755C38.4769 20.3755 45.2676 27.1261 45.2676 35.4534Z"
+                fill="#006DE3"
+              />
+            </svg>
+            <div class="header-sep"></div>
+            <div>
+              <div class="header-title">Comment To-Do</div>
+              <div class="header-file-key" id="fileKeyDisplay">No file key</div>
+            </div>
+          </div>
+          <div class="theme-sw" id="themeSw">
+            <button class="theme-btn" data-mode="light" title="Light">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="4"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <path
+                  d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+            <button class="theme-btn" data-mode="auto" title="Auto">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18V4c4.41 0 8 3.59 8 8s-3.59 8-8 8z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
+            <button class="theme-btn" data-mode="dark" title="Dark">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <!-- Tab bar -->
+        <div class="tabs">
+          <button class="tab active" data-tab="todo">
+            To-Do
+            <span class="tab-badge" id="todoBadge" style="display: none"
+              >0</span
+            >
+          </button>
+          <button class="tab" data-tab="settings">Settings</button>
+        </div>
+      </header>
+
+      <!-- ══════════════════════════════════════════════════
+       TO-DO PANEL
+  ═══════════════════════════════════════════════════ -->
+      <div class="panel active" id="panel-todo">
+        <!-- Toolbar -->
+        <div class="toolbar">
+          <div class="toolbar-row">
+            <span class="seg-label">Scope</span>
+            <div class="seg-group" id="scopeGroup">
+              <button class="seg-btn active" data-scope="file">
+                Whole File
+              </button>
+              <button class="seg-btn" data-scope="page">This Page</button>
+            </div>
+            <div class="toolbar-sep"></div>
+            <span class="seg-label">From</span>
+            <div class="seg-group" id="sourceGroup">
+              <button class="seg-btn active" data-source="outside">
+                External
+              </button>
+              <button class="seg-btn" data-source="inside">Blueprint</button>
+              <button class="seg-btn" data-source="both">Both</button>
+            </div>
+          </div>
+          <div class="toolbar-row">
+            <div class="search-wrap">
+              <svg
+                class="search-icon"
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+              >
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="7"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <path
+                  d="M21 21l-4-4"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <input
+                class="search-input"
+                id="searchInput"
+                placeholder="Filter by author, text, or page…"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Scroll area: summary + list -->
+        <div class="scroll-area" id="todoScroll">
+          <!-- content rendered by JS -->
+        </div>
+
+        <!-- Footer -->
+        <footer>
+          <div class="spacer"></div>
+          <button class="btn btn-ghost btn-sm hidden" id="resetBtn">
+            Reset
+          </button>
+          <button class="btn btn-primary" id="scanBtn">
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              style="pointer-events: none"
+            >
+              <circle
+                cx="11"
+                cy="11"
+                r="7"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+              <path
+                d="M21 21l-4-4"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+            Scan Comments
+          </button>
+        </footer>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════
+       SETTINGS PANEL
+  ═══════════════════════════════════════════════════ -->
+      <div class="panel" id="panel-settings">
+        <div class="settings-body">
+          <!-- PAT section -->
+          <div class="settings-section">
+            <div class="settings-section-hdr">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <rect
+                  x="3"
+                  y="11"
+                  width="18"
+                  height="11"
+                  rx="2"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <path
+                  d="M7 11V7a5 5 0 0110 0v4"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <div>
+                <div class="settings-section-title">Personal Access Token</div>
+                <div class="settings-section-desc">
+                  Required — comments are not accessible without it
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-label">
+                Token
+                <span class="settings-label-required">REQUIRED</span>
+                <span id="patStatus" class="pat-status pat-none">Not set</span>
+              </div>
+              <div class="input-wrap">
+                <input
+                  class="settings-input"
+                  id="patInput"
+                  type="password"
+                  placeholder="fig-pat-…"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button
+                  class="input-toggle"
+                  id="patToggle"
+                  title="Show/hide token"
+                >
+                  <svg
+                    id="eyeIcon"
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                  >
+                    <path
+                      d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="3"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    />
+                  </svg>
+                </button>
+              </div>
+              <div class="settings-help">
+                Generate at
+                <a
+                  href="https://www.figma.com/settings"
+                  target="_blank"
+                  rel="noopener"
+                  >figma.com → Settings → Security</a
+                >. Set scopes: <strong>file_comments:read</strong> (and
+                optionally <strong>file_content:read</strong>). Token is stored
+                locally in this plugin only.
+              </div>
+              <div class="save-row">
+                <button class="btn btn-primary btn-sm" id="savePatBtn">
+                  Save Token
+                </button>
+                <button class="btn btn-danger btn-sm hidden" id="clearPatBtn">
+                  Clear
+                </button>
+                <span class="save-feedback" id="patSaveFeedback">✓ Saved</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Group filter section -->
+          <div class="settings-section">
+            <div class="settings-section-hdr">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+                <circle
+                  cx="9"
+                  cy="7"
+                  r="4"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <path
+                  d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <div>
+                <div class="settings-section-title">Group Name Filter</div>
+                <div class="settings-section-desc">
+                  Identifies which authors belong to the "Blueprint Design"
+                  group
+                </div>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-label">Group display name</div>
+              <input
+                class="settings-input"
+                id="groupNameInput"
+                type="text"
+                placeholder="Blueprint Design"
+              />
+              <div class="settings-help">
+                Comments are matched by checking whether the author's Figma
+                display name <em>contains</em> this string (case-insensitive).
+                The Figma REST API does not expose team group membership
+                directly — name matching is the best available approach.
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="save-row">
+                <button class="btn btn-primary btn-sm" id="saveGroupBtn">
+                  Save
+                </button>
+                <span class="save-feedback" id="groupSaveFeedback"
+                  >✓ Saved</span
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- How to get PAT -->
+          <div class="settings-section">
+            <div class="settings-section-hdr">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="9"
+                  stroke="currentColor"
+                  stroke-width="2"
+                />
+                <path
+                  d="M12 8v5m0 3h.01"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <div>
+                <div class="settings-section-title">How to get a token</div>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="settings-help" style="line-height: 1.8">
+                1. Go to
+                <a
+                  href="https://www.figma.com/settings"
+                  target="_blank"
+                  rel="noopener"
+                  >figma.com → Settings</a
+                ><br />
+                2. Click the <strong>Security</strong> tab<br />
+                3. Under <em>Personal access tokens</em>, click
+                <strong>Generate new token</strong><br />
+                4. Set expiry and add the scope
+                <strong>file_comments:read</strong><br />
+                5. Copy the token — you won't see it again<br />
+                6. Paste it above and click <strong>Save Token</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Progress bar (shared) ── -->
+      <div id="progressBar">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-label">
+          <span class="spin"></span>
+          <span id="progressMsg">Fetching comments…</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Resize handle ── -->
+    <div
+      id="resizeHandle"
+      style="
+        position: fixed;
+        bottom: 0;
+        right: 0;
+        width: 16px;
+        height: 16px;
+        cursor: se-resize;
+        z-index: 999;
+        opacity: 0.35;
+        transition: opacity 0.15s;
+      "
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <line
+          x1="15"
+          y1="5"
+          x2="5"
+          y2="15"
+          stroke="#979AA3"
+          stroke-width="1.5"
+          stroke-linecap="round"
+        />
+        <line
+          x1="15"
+          y1="9"
+          x2="9"
+          y2="15"
+          stroke="#979AA3"
+          stroke-width="1.5"
+          stroke-linecap="round"
+        />
+        <line
+          x1="15"
+          y1="13"
+          x2="13"
+          y2="15"
+          stroke="#979AA3"
+          stroke-width="1.5"
+          stroke-linecap="round"
+        />
+      </svg>
+    </div>
+
+    <script>
+      // ─── State ─────────────────────────────────────────────────────────────────────
+      var S = {
+        fileKey: null,
+        currentPageId: null,
+        currentPageName: "",
+        pageMap: {},
+        pat: "",
+        groupName: "Blueprint Design",
+        scope: "file",
+        source: "outside",
+        themeMode: "auto",
+        scanned: false,
+        loading: false,
+        comments: [],
+        filtered: [],
+        query: "",
+        error: null,
+        meta: null,
+      };
+
+      // ─── DOM ───────────────────────────────────────────────────────────────────────
+      var $ = function (id) {
+        return document.getElementById(id);
+      };
+      var todoScroll = $("todoScroll");
+      var scanBtn = $("scanBtn");
+      var resetBtn = $("resetBtn");
+      var searchInput = $("searchInput");
+      var progressBar = $("progressBar");
+      var progressFill = $("progressFill");
+      var progressMsg = $("progressMsg");
+      var todoBadge = $("todoBadge");
+      var fileKeyDisp = $("fileKeyDisplay");
+      var patInput = $("patInput");
+      var patToggle = $("patToggle");
+      var patStatus = $("patStatus");
+      var savePatBtn = $("savePatBtn");
+      var clearPatBtn = $("clearPatBtn");
+      var patFb = $("patSaveFeedback");
+      var groupInput = $("groupNameInput");
+      var saveGroupBtn = $("saveGroupBtn");
+      var groupFb = $("groupSaveFeedback");
+
+      // ─── Utilities ─────────────────────────────────────────────────────────────────
+      function esc(s) {
+        if (!s) return "";
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function rel(iso) {
+        if (!iso) return "";
+        try {
+          var d =
+            typeof iso === "number" ? iso * 1000 : new Date(iso).getTime();
+          var sec = (Date.now() - d) / 1000;
+          if (sec < 60) return "just now";
+          if (sec < 3600) return Math.floor(sec / 60) + "m ago";
+          if (sec < 86400) return Math.floor(sec / 3600) + "h ago";
+          if (sec < 2592000) return Math.floor(sec / 86400) + "d ago";
+          if (sec < 31536000) return Math.floor(sec / 2592000) + "mo ago";
+          return Math.floor(sec / 31536000) + "y ago";
+        } catch (e) {
+          return "";
+        }
+      }
+
+      var COLORS = [
+        "#3696FC",
+        "#7A0FF9",
+        "#32D74B",
+        "#FFC21C",
+        "#FF5B4B",
+        "#00AEEF",
+        "#E67E22",
+        "#9B59B6",
+      ];
+      function avatarColor(name) {
+        var h = 0;
+        for (var i = 0; i < (name || "").length; i++)
+          h = (h + (name || "").charCodeAt(i)) % COLORS.length;
+        return COLORS[h];
+      }
+      function initials(name) {
+        if (!name) return "?";
+        var p = name.trim().split(/\s+/);
+        return p.length === 1
+          ? p[0][0].toUpperCase()
+          : (p[0][0] + p[p.length - 1][0]).toUpperCase();
+      }
+
+      // ─── Theme ─────────────────────────────────────────────────────────────────────
+      var sysDark = window.matchMedia("(prefers-color-scheme: dark)");
+      sysDark.addEventListener("change", function () {
+        if (S.themeMode === "auto") applyTheme("auto", false);
+      });
+
+      function applyTheme(mode, persist) {
+        var root = document.documentElement;
+        S.themeMode = mode === "light" || mode === "dark" ? mode : "auto";
+        if (S.themeMode === "auto") delete root.dataset.theme;
+        else root.dataset.theme = S.themeMode;
+        document.querySelectorAll(".theme-btn").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.mode === S.themeMode);
+        });
+        if (persist !== false)
+          send("save-prefs", { prefs: { themeMode: S.themeMode } });
+      }
+      document.querySelectorAll(".theme-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          applyTheme(b.dataset.mode);
+        });
+      });
+
+      // ─── Tabs ─────────────────────────────────────────────────────────────────────
+      document.querySelectorAll(".tab").forEach(function (t) {
+        t.addEventListener("click", function () {
+          document.querySelectorAll(".tab").forEach(function (x) {
+            x.classList.remove("active");
+          });
+          document.querySelectorAll(".panel").forEach(function (x) {
+            x.classList.remove("active");
+          });
+          t.classList.add("active");
+          var panel = document.getElementById("panel-" + t.dataset.tab);
+          if (panel) panel.classList.add("active");
+        });
+      });
+
+      // ─── Scope / source buttons ────────────────────────────────────────────────────
+      document.querySelectorAll("[data-scope]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          S.scope = b.dataset.scope;
+          document.querySelectorAll("[data-scope]").forEach(function (x) {
+            x.classList.toggle("active", x.dataset.scope === S.scope);
+          });
+          send("save-prefs", { prefs: { scope: S.scope } });
+        });
+      });
+      document.querySelectorAll("[data-source]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          S.source = b.dataset.source;
+          document.querySelectorAll("[data-source]").forEach(function (x) {
+            x.classList.toggle("active", x.dataset.source === S.source);
+          });
+          send("save-prefs", { prefs: { source: S.source } });
+        });
+      });
+
+      // ─── Search ────────────────────────────────────────────────────────────────────
+      searchInput.addEventListener("input", function () {
+        S.query = searchInput.value.toLowerCase().trim();
+        applyFilter();
+        renderList();
+      });
+
+      function applyFilter() {
+        if (!S.query) {
+          S.filtered = S.comments.slice();
+          return;
+        }
+        S.filtered = S.comments.filter(function (c) {
+          return (
+            c.message.toLowerCase().indexOf(S.query) !== -1 ||
+            c.authorName.toLowerCase().indexOf(S.query) !== -1 ||
+            c.pageName.toLowerCase().indexOf(S.query) !== -1
+          );
+        });
+      }
+
+      // ─── PAT settings UI ───────────────────────────────────────────────────────────
+      patToggle.addEventListener("click", function () {
+        patInput.type = patInput.type === "password" ? "text" : "password";
+      });
+
+      function updatePatStatus() {
+        var has = !!S.pat;
+        patStatus.className = "pat-status " + (has ? "pat-ok" : "pat-none");
+        patStatus.textContent = has ? "✓ Set" : "Not set";
+        clearPatBtn.classList.toggle("hidden", !has);
+      }
+
+      savePatBtn.addEventListener("click", function () {
+        var val = patInput.value.trim();
+        S.pat = val;
+        send("save-prefs", { prefs: { pat: val } });
+        updatePatStatus();
+        patFb.classList.add("show");
+        setTimeout(function () {
+          patFb.classList.remove("show");
+        }, 2000);
+      });
+
+      clearPatBtn.addEventListener("click", function () {
+        S.pat = "";
+        patInput.value = "";
+        send("save-prefs", { prefs: { pat: "" } });
+        updatePatStatus();
+      });
+
+      saveGroupBtn.addEventListener("click", function () {
+        S.groupName = groupInput.value.trim() || "Blueprint Design";
+        groupInput.value = S.groupName;
+        send("save-prefs", { prefs: { groupName: S.groupName } });
+        groupFb.classList.add("show");
+        setTimeout(function () {
+          groupFb.classList.remove("show");
+        }, 2000);
+      });
+
+      // ─── Scan ─────────────────────────────────────────────────────────────────────
+      scanBtn.addEventListener("click", doScan);
+      resetBtn.addEventListener("click", doReset);
+
+      function doScan() {
+        if (S.loading) return;
+
+        // Check PAT first
+        if (!S.pat) {
+          // Switch to settings tab
+          document.querySelectorAll(".tab").forEach(function (t) {
+            t.classList.remove("active");
+          });
+          document.querySelectorAll(".panel").forEach(function (p) {
+            p.classList.remove("active");
+          });
+          document
+            .querySelector('[data-tab="settings"]')
+            .classList.add("active");
+          document.getElementById("panel-settings").classList.add("active");
+          renderTodo(); // show "no PAT" state in todo area
+          return;
+        }
+        if (!S.fileKey) {
+          renderError(
+            "No file key available. Make sure you are running this plugin inside a Figma file (not FigJam).",
+          );
+          return;
+        }
+
+        S.loading = true;
+        S.scanned = false;
+        S.error = null;
+        S.comments = [];
+        S.filtered = [];
+        S.meta = null;
+        scanBtn.disabled = true;
+        scanBtn.innerHTML = '<span class="spin"></span> Scanning…';
+        resetBtn.classList.add("hidden");
+        showProgress("Fetching comments…", 20);
+        renderTodo();
+        fetchComments();
+      }
+
+      function doReset() {
+        S.scanned = false;
+        S.loading = false;
+        S.error = null;
+        S.comments = [];
+        S.filtered = [];
+        S.meta = null;
+        resetBtn.classList.add("hidden");
+        scanBtn.disabled = false;
+        scanBtn.innerHTML =
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" style="pointer-events:none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Scan Comments';
+        todoBadge.style.display = "none";
+        hideProgress();
+        renderTodo();
+      }
+
+      // ─── REST API fetch (runs in UI iframe — full browser fetch available) ─────────
+      function fetchComments() {
+        // Figma REST API: GET /v1/files/:file_key/comments
+        // Auth: X-Figma-Token header with personal access token
+        var url =
+          "https://api.figma.com/v1/files/" +
+          encodeURIComponent(S.fileKey) +
+          "/comments?as_md=false";
+
+        fetch(url, {
+          method: "GET",
+          headers: { "X-Figma-Token": S.pat },
+        })
+          .then(function (res) {
+            if (!res.ok) {
+              if (res.status === 403 || res.status === 401) {
+                throw new Error(
+                  "Authentication failed (HTTP " +
+                    res.status +
+                    "). Check your Personal Access Token in Settings — make sure it has the file_comments:read scope.",
+                );
+              }
+              if (res.status === 404) {
+                throw new Error(
+                  "File not found (HTTP 404). The file may be private or the file key is incorrect.",
+                );
+              }
+              throw new Error("API error: HTTP " + res.status);
+            }
+            return res.json();
+          })
+          .then(function (data) {
+            processComments(data.comments || []);
+          })
+          .catch(function (err) {
+            S.loading = false;
+            S.scanned = true;
+            S.error = String(err);
+            scanBtn.disabled = false;
+            scanBtn.innerHTML =
+              '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" style="pointer-events:none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Scan Again';
+            resetBtn.classList.remove("hidden");
+            hideProgress();
+            renderTodo();
+          });
+      }
+
+      function processComments(raw) {
+        showProgress("Processing…", 70);
+
+        // Filter out resolved
+        var open = raw.filter(function (c) {
+          return !c.resolved_at;
+        });
+
+        // ── Scope filter ──────────────────────────────────────────────────────────────
+        // Figma REST API node IDs have the format "pageId:localNodeId".
+        // We extract the page ID prefix from client_meta.node_id to filter by page.
+        // File-level comments (no node_id) are included when scope is "page" as a
+        // best-effort fallback — they may belong to any page.
+        var scopeFiltered = open;
+        if (S.scope === "page") {
+          scopeFiltered = open.filter(function (c) {
+            var nodeId =
+              c.client_meta && c.client_meta.node_id
+                ? c.client_meta.node_id
+                : null;
+            if (!nodeId) return true; // file-level comment — include as best effort
+            var colonIdx = nodeId.indexOf(":");
+            var derivedPageId =
+              colonIdx !== -1 ? nodeId.slice(0, colonIdx) : nodeId;
+            return derivedPageId === S.currentPageId;
+          });
+        }
+
+        // ── Source filter ─────────────────────────────────────────────────────────────
+        var groupLower = S.groupName.toLowerCase();
+        var sourceFiltered = scopeFiltered;
+        if (S.source !== "both") {
+          sourceFiltered = scopeFiltered.filter(function (c) {
+            // REST API exposes c.user.handle (display name) and c.user.name
+            var handle = ((c.user && c.user.handle) || "").toLowerCase();
+            var uname = ((c.user && c.user.name) || "").toLowerCase();
+            var isMember =
+              handle.indexOf(groupLower) !== -1 ||
+              uname.indexOf(groupLower) !== -1;
+            return S.source === "inside" ? isMember : !isMember;
+          });
+        }
+
+        // ── Build records ─────────────────────────────────────────────────────────────
+        var records = sourceFiltered.map(function (c) {
+          var nodeId =
+            c.client_meta && c.client_meta.node_id
+              ? c.client_meta.node_id
+              : null;
+          var pageName = "File";
+
+          // Try to resolve page from nodeId (node IDs start with page ID in Figma)
+          // Figma node IDs: format is "pageId:nodeLocalId" — use the part before ":"
+          if (nodeId) {
+            var colonIdx = nodeId.indexOf(":");
+            if (colonIdx !== -1) {
+              var maybePageId = nodeId.slice(0, colonIdx);
+              if (S.pageMap[maybePageId]) {
+                pageName = S.pageMap[maybePageId];
+              }
+            } else if (S.pageMap[nodeId]) {
+              pageName = S.pageMap[nodeId];
+            }
+          }
+
+          // Build deep link
+          var link = S.fileKey
+            ? "https://www.figma.com/design/" + S.fileKey + "?#comment-" + c.id
+            : null;
+
+          return {
+            id: c.id,
+            message: c.message || "",
+            authorName:
+              c.user && (c.user.handle || c.user.name)
+                ? c.user.handle || c.user.name
+                : "Unknown",
+            authorImg: c.user && c.user.img_url ? c.user.img_url : null,
+            pageName: pageName,
+            nodeId: nodeId,
+            createdAt: c.created_at || null,
+            reactions: Array.isArray(c.reactions) ? c.reactions.length : 0,
+            link: link,
+          };
+        });
+
+        // Sort newest first
+        records.sort(function (a, b) {
+          var at = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          var bt = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return bt - at;
+        });
+
+        S.loading = false;
+        S.scanned = true;
+        S.error = null;
+        S.comments = records;
+        S.filtered = records.slice();
+        S.meta = {
+          totalRaw: raw.length,
+          totalOpen: open.length,
+          scope: S.scope,
+          source: S.source,
+        };
+
+        scanBtn.disabled = false;
+        scanBtn.innerHTML =
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" style="pointer-events:none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Scan Again';
+        resetBtn.classList.remove("hidden");
+        hideProgress();
+
+        // Update badge
+        var count = records.length;
+        todoBadge.textContent = String(count);
+        todoBadge.style.display = count > 0 ? "" : "none";
+
+        // Re-apply filter if there's a query
+        if (S.query) applyFilter();
+
+        renderTodo();
+      }
+
+      // ─── Render ─────────────────────────────────────────────────────────────────────
+      function renderTodo() {
+        todoScroll.innerHTML = "";
+
+        if (!S.pat && !S.scanned) {
+          todoScroll.appendChild(buildNoPATState());
+          return;
+        }
+
+        if (!S.scanned && !S.loading) {
+          todoScroll.appendChild(buildWelcome());
+          return;
+        }
+
+        if (S.loading) {
+          todoScroll.appendChild(buildLoadingState());
+          return;
+        }
+
+        if (S.error) {
+          todoScroll.appendChild(buildErrorState(S.error));
+          return;
+        }
+
+        // Summary
+        todoScroll.appendChild(buildSummary());
+
+        if (S.comments.length === 0) {
+          todoScroll.appendChild(buildEmptyState());
+          return;
+        }
+
+        renderList();
+      }
+
+      function renderList() {
+        // Remove existing list
+        var existing = todoScroll.querySelector(".comment-list");
+        if (existing) existing.remove();
+        var existingHdr = todoScroll.querySelector(".list-hdr");
+        if (existingHdr) existingHdr.remove();
+
+        var data = S.filtered;
+
+        // Section header
+        var hdr = document.createElement("div");
+        hdr.className = "list-hdr";
+        hdr.style.cssText =
+          "font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-dim);padding:2px 2px 6px;";
+        hdr.textContent = "Open Comments (" + data.length + ")";
+        todoScroll.appendChild(hdr);
+
+        if (data.length === 0) {
+          var noMatch = document.createElement("div");
+          noMatch.style.cssText =
+            "font-size:11px;color:var(--text-dim);padding:12px 2px;";
+          noMatch.textContent = "No comments match your filter.";
+          todoScroll.appendChild(noMatch);
+          return;
+        }
+
+        var list = document.createElement("div");
+        list.className = "comment-list";
+        data.forEach(function (c) {
+          list.appendChild(buildCard(c));
+        });
+        todoScroll.appendChild(list);
+      }
+
+      // ─── Build elements ─────────────────────────────────────────────────────────────
+
+      function buildNoPATState() {
+        var el = document.createElement("div");
+        el.className = "state-card";
+        el.innerHTML =
+          '<div class="state-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M7 11V7a5 5 0 0110 0v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>' +
+          '<div class="state-title">Token required</div>' +
+          '<div class="state-body">Figma comments aren\'t available via the plugin API — a Personal Access Token is needed to fetch them via the REST API.</div>' +
+          '<div class="state-hint"><strong>Quick start:</strong> Go to the Settings tab, generate a token at figma.com/settings with the <code style="font-size:10px;background:var(--surface2);padding:1px 4px;border-radius:3px;">file_comments:read</code> scope, and paste it there.</div>';
+        var goBtn = document.createElement("button");
+        goBtn.className = "btn btn-primary btn-sm";
+        goBtn.textContent = "Go to Settings →";
+        goBtn.addEventListener("click", function () {
+          document.querySelectorAll(".tab").forEach(function (t) {
+            t.classList.remove("active");
+          });
+          document.querySelectorAll(".panel").forEach(function (p) {
+            p.classList.remove("active");
+          });
+          document
+            .querySelector('[data-tab="settings"]')
+            .classList.add("active");
+          document.getElementById("panel-settings").classList.add("active");
+        });
+        el.appendChild(goBtn);
+        return el;
+      }
+
+      function buildWelcome() {
+        var el = document.createElement("div");
+        el.className = "welcome-card";
+        el.innerHTML =
+          '<div class="welcome-hero">' +
+          '  <div class="welcome-glow"></div>' +
+          '  <div class="welcome-eye">Comment To-Do</div>' +
+          '  <div class="welcome-title">Surface external feedback fast</div>' +
+          '  <div class="welcome-body">Scan your file and see all open comments as an actionable list — with direct links back to each thread.</div>' +
+          "</div>" +
+          '<div class="welcome-steps">' +
+          '  <div class="welcome-step"><div class="step-track"><span class="step-num">1</span><span class="step-line"></span></div><div class="step-content"><div class="step-text">Choose scope &amp; source</div><div class="step-desc">Whole file or this page · External / Blueprint Design / Both</div></div></div>' +
+          '  <div class="welcome-step"><div class="step-track"><span class="step-num">2</span><span class="step-line"></span></div><div class="step-content"><div class="step-text">Scan</div><div class="step-desc">Resolved threads are excluded automatically</div></div></div>' +
+          '  <div class="welcome-step"><div class="step-track"><span class="step-num">3</span></div><div class="step-content"><div class="step-text">Jump to any comment</div><div class="step-desc">Navigate in canvas or open the direct link</div></div></div>' +
+          "</div>" +
+          '<div class="welcome-cta"></div>';
+        var btn = document.createElement("button");
+        btn.className = "btn btn-primary btn-full";
+        btn.innerHTML =
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" style="pointer-events:none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Scan Now';
+        btn.addEventListener("click", doScan);
+        el.querySelector(".welcome-cta").appendChild(btn);
+        return el;
+      }
+
+      function buildLoadingState() {
+        var el = document.createElement("div");
+        el.className = "state-card";
+        el.innerHTML =
+          '<span class="spin" style="width:20px;height:20px;border-width:2.5px"></span>' +
+          '<div class="state-title">Fetching comments…</div>' +
+          '<div class="state-body">Querying the Figma REST API. This should only take a moment.</div>';
+        return el;
+      }
+
+      function buildErrorState(err) {
+        var el = document.createElement("div");
+        el.innerHTML =
+          '<div class="alert alert-err">' +
+          '<svg class="alert-icon alert-icon--err" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="2"/><path d="M12 9v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
+          "<span>" +
+          esc(err) +
+          "</span>" +
+          "</div>";
+        // If auth error, show settings shortcut
+        if (
+          err.indexOf("Authentication") !== -1 ||
+          err.indexOf("403") !== -1 ||
+          err.indexOf("401") !== -1
+        ) {
+          var btn = document.createElement("button");
+          btn.className = "btn btn-secondary btn-sm";
+          btn.style.marginTop = "8px";
+          btn.textContent = "Check token in Settings →";
+          btn.addEventListener("click", function () {
+            document.querySelectorAll(".tab").forEach(function (t) {
+              t.classList.remove("active");
+            });
+            document.querySelectorAll(".panel").forEach(function (p) {
+              p.classList.remove("active");
+            });
+            document
+              .querySelector('[data-tab="settings"]')
+              .classList.add("active");
+            document.getElementById("panel-settings").classList.add("active");
+          });
+          el.appendChild(btn);
+        }
+        return el;
+      }
+
+      function buildSummary() {
+        var m = S.meta || {};
+        var sourceLabel =
+          S.source === "outside"
+            ? "External"
+            : S.source === "inside"
+              ? "Blueprint Design"
+              : "All";
+        var scopeLabel =
+          S.scope === "page"
+            ? esc(S.currentPageName || "This page")
+            : "Whole file";
+        var el = document.createElement("div");
+        el.className = "summary-row";
+        el.innerHTML =
+          '<span class="chip chip-neutral">' +
+          '<svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          " " +
+          S.comments.length +
+          " open</span>" +
+          '<span class="chip chip-blue">' +
+          scopeLabel +
+          "</span>" +
+          '<span class="chip chip-yellow">' +
+          sourceLabel +
+          "</span>";
+        return el;
+      }
+
+      function buildEmptyState() {
+        var el = document.createElement("div");
+        el.className = "state-card";
+        el.innerHTML =
+          '<div class="state-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
+          '<div class="state-title">No open comments found</div>' +
+          '<div class="state-body">No unresolved comments match the current filters. Try switching to "Both" sources or "Whole File" scope.</div>';
+        return el;
+      }
+
+      function buildCard(c) {
+        var card = document.createElement("div");
+        card.className = "comment-card";
+
+        // Body
+        var body = document.createElement("div");
+        body.className = "cc-body";
+
+        // Meta row
+        var meta = document.createElement("div");
+        meta.className = "cc-meta";
+
+        var av = document.createElement("div");
+        av.className = "avatar";
+        av.style.background = avatarColor(c.authorName);
+        if (c.authorImg) {
+          var img = document.createElement("img");
+          img.src = c.authorImg;
+          img.alt = c.authorName;
+          img.onerror = function () {
+            av.textContent = initials(c.authorName);
+          };
+          av.appendChild(img);
+        } else {
+          av.textContent = initials(c.authorName);
+        }
+
+        var mt = document.createElement("div");
+        mt.className = "meta-text";
+        var timeAgo = rel(c.createdAt);
+        mt.innerHTML =
+          '<div class="author">' +
+          esc(c.authorName) +
+          "</div>" +
+          '<div class="time-page">' +
+          (timeAgo ? '<span class="time">' + esc(timeAgo) + "</span>" : "") +
+          '<span class="page-badge">' +
+          '<svg width="8" height="8" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
+          esc(c.pageName) +
+          "</span>" +
+          "</div>";
+
+        meta.appendChild(av);
+        meta.appendChild(mt);
+
+        // Message
+        var msg = document.createElement("div");
+        msg.className = "cc-msg";
+        msg.textContent = c.message;
+
+        body.appendChild(meta);
+        body.appendChild(msg);
+        card.appendChild(body);
+
+        // Footer
+        var footer = document.createElement("div");
+        footer.className = "cc-footer";
+
+        // Expand toggle if long
+        if (c.message.length > 160) {
+          var expanded = false;
+          var expBtn = document.createElement("button");
+          expBtn.className = "expand-btn";
+          expBtn.textContent = "Show more";
+          expBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            expanded = !expanded;
+            msg.classList.toggle("expanded", expanded);
+            expBtn.textContent = expanded ? "Show less" : "Show more";
+          });
+          footer.appendChild(expBtn);
+        }
+
+        // Reactions
+        if (c.reactions > 0) {
+          var rp = document.createElement("span");
+          rp.className = "reaction-pill";
+          rp.innerHTML =
+            '<svg width="9" height="9" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M8 13s1.5 2 4 2 4-2 4-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="9" y1="9" x2="9.01" y2="9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="15" y1="9" x2="15.01" y2="9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> ' +
+            c.reactions;
+          footer.appendChild(rp);
+        }
+
+        var actions = document.createElement("div");
+        actions.className = "cc-actions";
+        actions.style.marginLeft = "auto";
+
+        // Navigate button
+        if (c.nodeId) {
+          var navBtn = document.createElement("button");
+          navBtn.className = "action-btn action-btn-nav";
+          navBtn.title = "Navigate to layer in canvas";
+          navBtn.innerHTML =
+            '<svg width="9" height="9" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Go to';
+          navBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            // Resolve page from nodeId
+            var nodeId = c.nodeId;
+            var pageId = null;
+            var colonIdx = nodeId.indexOf(":");
+            if (colonIdx !== -1) pageId = nodeId.slice(0, colonIdx);
+            else if (S.pageMap[nodeId]) pageId = nodeId;
+            send("navigate", { nodeId: nodeId, pageId: pageId });
+          });
+          actions.appendChild(navBtn);
+        }
+
+        // Open in Figma link
+        if (c.link) {
+          var linkBtn = document.createElement("a");
+          linkBtn.className = "action-btn action-btn-link";
+          linkBtn.href = c.link;
+          linkBtn.target = "_blank";
+          linkBtn.rel = "noopener noreferrer";
+          linkBtn.title = "Open comment in Figma";
+          linkBtn.innerHTML =
+            '<svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> Open';
+          actions.appendChild(linkBtn);
+        }
+
+        footer.appendChild(actions);
+        card.appendChild(footer);
+        return card;
+      }
+
+      function renderError(err) {
+        todoScroll.innerHTML = "";
+        todoScroll.appendChild(buildErrorState(err));
+      }
+
+      // ─── Progress ─────────────────────────────────────────────────────────────────
+      function showProgress(msg, pct) {
+        progressBar.style.display = "block";
+        progressFill.style.width = (pct || 0) + "%";
+        progressMsg.textContent = msg || "Working…";
+      }
+      function hideProgress() {
+        progressBar.style.display = "none";
+        progressFill.style.width = "0%";
+      }
+
+      // ─── Messaging ────────────────────────────────────────────────────────────────
+      function send(type, extra) {
+        var msg = Object.assign({ type: type }, extra || {});
+        parent.postMessage({ pluginMessage: msg }, "*");
+      }
+
+      window.onmessage = function (event) {
+        var msg = event.data.pluginMessage;
+        if (!msg) return;
+
+        if (msg.type === "boot-data") {
+          S.fileKey = msg.fileKey || null;
+          S.currentPageId = msg.currentPageId;
+          S.currentPageName = msg.currentPageName || "";
+          S.pageMap = msg.pageMap || {};
+
+          var p = msg.prefs || {};
+          S.pat = p.pat || "";
+          S.groupName = p.groupName || "Blueprint Design";
+          S.scope = p.scope === "page" ? "page" : "file";
+          S.source =
+            p.source === "inside" || p.source === "both" ? p.source : "outside";
+
+          // Apply persisted UI state
+          applyTheme(p.themeMode || "auto", false);
+
+          document.querySelectorAll("[data-scope]").forEach(function (b) {
+            b.classList.toggle("active", b.dataset.scope === S.scope);
+          });
+          document.querySelectorAll("[data-source]").forEach(function (b) {
+            b.classList.toggle("active", b.dataset.source === S.source);
+          });
+
+          // Settings inputs
+          patInput.value = S.pat;
+          groupInput.value = S.groupName;
+          updatePatStatus();
+
+          // File key display
+          if (S.fileKey) {
+            fileKeyDisp.textContent = S.fileKey;
+            fileKeyDisp.title = "File key: " + S.fileKey;
+          } else {
+            fileKeyDisp.textContent = "No file key";
+          }
+
+          renderTodo();
+        }
+      };
+
+      // ─── Resize ────────────────────────────────────────────────────────────────────
+      (function () {
+        var h = document.getElementById("resizeHandle");
+        var dragging = false,
+          sx,
+          sy,
+          sw,
+          sh;
+        h.addEventListener("mouseenter", function () {
+          h.style.opacity = "0.8";
+        });
+        h.addEventListener("mouseleave", function () {
+          if (!dragging) h.style.opacity = "0.35";
+        });
+        h.addEventListener("mousedown", function (e) {
+          dragging = true;
+          sx = e.clientX;
+          sy = e.clientY;
+          sw = document.documentElement.offsetWidth;
+          sh = document.documentElement.offsetHeight;
+          e.preventDefault();
+        });
+        document.addEventListener("mousemove", function (e) {
+          if (!dragging) return;
+          var w = Math.min(800, Math.max(360, sw + (e.clientX - sx)));
+          var hh = Math.min(1000, Math.max(440, sh + (e.clientY - sy)));
+          send("resize", { width: Math.round(w), height: Math.round(hh) });
+        });
+        document.addEventListener("mouseup", function () {
+          dragging = false;
+          h.style.opacity = "0.35";
+        });
+      })();
+
+      // ─── Boot ──────────────────────────────────────────────────────────────────────
+      // Ask code.js for file key + saved prefs
+      send("boot");
+    </script>
+  </body>
+</html>
